@@ -15,6 +15,7 @@ require('@webex/internal-plugin-calendar');
 require('@webex/internal-plugin-device');
 require('@webex/internal-plugin-dss');
 require('@webex/internal-plugin-presence');
+require('@webex/internal-plugin-subscription-service');
 require('@webex/internal-plugin-support');
 require('@webex/internal-plugin-llm');
 require('@webex/internal-plugin-task');
