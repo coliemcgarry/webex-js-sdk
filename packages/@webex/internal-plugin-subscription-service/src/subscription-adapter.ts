@@ -17,7 +17,9 @@ export default class SubscriptionAdapter extends WebexPlugin {
 
   initialize() {
     // Listen for subscription updates from Mercury
+    // @ts-ignore
     this.webex.internal.mercury.on('event:usersub.subscription_status', this.onMercuryEvent);
+    // @ts-ignore
     this.webex.internal.mercury.on('event:usersub.userstate', this.onMercuryEvent);
   }
 
@@ -49,6 +51,7 @@ export default class SubscriptionAdapter extends WebexPlugin {
       }));
     }
 
+    // @ts-ignore
     return this.webex
       .request({
         method: 'POST',
@@ -64,6 +67,7 @@ export default class SubscriptionAdapter extends WebexPlugin {
         retryAfter: res.headers?.['retry-after'] ? Number(res.headers['retry-after']) * 1000 : undefined,
       }))
       .catch((error: any) => {
+        // @ts-ignore
         this.logger.warn('SubscriptionAdapter#userSubSubscribe failed', error);
 
         const retryAfter = error?.headers?.['retry-after']
@@ -92,6 +96,7 @@ export default class SubscriptionAdapter extends WebexPlugin {
       ],
     };
 
+    // @ts-ignore
     return this.webex
       .request({
         method: 'POST',
@@ -105,6 +110,7 @@ export default class SubscriptionAdapter extends WebexPlugin {
         retryAfter: res.headers?.['retry-after'] ? Number(res.headers['retry-after']) * 1000 : undefined,
       }))
       .catch((error: any) => {
+        // @ts-ignore
         this.logger.warn('SubscriptionAdapter#setCustomStatus failed', error);
 
         const retryAfter = error?.headers?.['retry-after']
@@ -135,6 +141,7 @@ export default class SubscriptionAdapter extends WebexPlugin {
         this.parseSubscriptionStatusUpdates(data, 'statuses');
       }
     } catch (error) {
+      // @ts-ignore
       this.logger.warn('SubscriptionAdapter failed to process mercury event', error);
     }
   };
