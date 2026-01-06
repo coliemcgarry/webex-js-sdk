@@ -1,5 +1,6 @@
 /* eslint-disable class-methods-use-this */
 
+// @ts-ignore
 import {WebexPlugin} from '@webex/webex-core';
 
 import serviceConfig from './config';
@@ -19,12 +20,15 @@ export default class PresenceService extends WebexPlugin {
   constructor(...args: any[]) {
     super(...args);
 
-    this.webex.once('ready', () => this.initialize());
+    // @ts-ignore
+    this.webex.once('ready', () => this.onReady());
   }
 
-  private initialize() {
+  private onReady() {
     // Ensure mercury is listening for presence subscription updates so we can bubble them.
+    // @ts-ignore
     this.webex.internal.mercury.on('event:apheleia.subscription_update', (event: any) => {
+      // @ts-ignore
       this.trigger('presence:subscription_update', event);
     });
 
@@ -35,6 +39,7 @@ export default class PresenceService extends WebexPlugin {
    * Get presence for a single user.
    */
   getPresence(personId: string): Promise<PresenceStatusObject> {
+    // @ts-ignore
     return this.webex.internal.presence.get(personId);
   }
 
@@ -42,6 +47,7 @@ export default class PresenceService extends WebexPlugin {
    * Get presences for a list of users.
    */
   listPresences(personIds: string[]): Promise<{statusList: PresenceStatusObject[]}> {
+    // @ts-ignore
     return this.webex.internal.presence.list(personIds);
   }
 
@@ -51,6 +57,7 @@ export default class PresenceService extends WebexPlugin {
   subscribe(personIds: string[], subscriptionTtl?: number): Promise<PresenceResponses> {
     const ttl = subscriptionTtl ?? serviceConfig.presenceService.subscriptionTtl;
 
+    // @ts-ignore
     return this.webex.internal.presence.subscribe(personIds, ttl);
   }
 
@@ -58,6 +65,7 @@ export default class PresenceService extends WebexPlugin {
    * Unsubscribe from presence updates for the provided users.
    */
   unsubscribe(personIds: string[]): Promise<any> {
+    // @ts-ignore
     return this.webex.internal.presence.unsubscribe(personIds);
   }
 
@@ -65,6 +73,7 @@ export default class PresenceService extends WebexPlugin {
    * Set the current user's presence status.
    */
   setStatus(status: string, ttl: number) {
+    // @ts-ignore
     return this.webex.internal.presence.setStatus(status, ttl);
   }
 
@@ -72,6 +81,7 @@ export default class PresenceService extends WebexPlugin {
    * Helper to enqueue presence fetch/subscribe workflow (delegates to existing worker).
    */
   enqueue(personId: string) {
+    // @ts-ignore
     return this.webex.internal.presence.enqueue(personId);
   }
 
@@ -79,6 +89,7 @@ export default class PresenceService extends WebexPlugin {
    * Remove a queued watcher (delegates to existing worker).
    */
   dequeue(personId: string) {
+    // @ts-ignore
     return this.webex.internal.presence.dequeue(personId);
   }
 
