@@ -9,12 +9,81 @@ import SubscriptionModel from './subscription-model';
 import SubscriptionNotifications, {WatchHandle} from './subscription-notifications';
 import serviceConfig from './config';
 
-class SubscriptionWatcher {
+/**
+ * Public interface for subscription watchers.
+ * Only exposes the contactId and stop() method to calling code.
+ *
+ * Implements Disposable interface for RAII-style resource management.
+ * Can be used with TypeScript 5.2+ `using` keyword for automatic cleanup:
+ *
+ * @example
+ * ```typescript
+ * {
+ *   using watcher = subscriptionService.subscribe(['contact1'])[0];
+ *   // ... use watcher
+ * } // watcher.stop() automatically called when leaving scope
+ * ```
+ *
+ * For older TypeScript versions, use the withSubscription helper:
+ * @example
+ * ```typescript
+ * await withSubscription(watchers, async (w) => {
+ *   // ... use watchers
+ * }); // all watchers automatically stopped
+ * ```
+ */
+export interface ISubscriptionWatcher extends Disposable {
+  readonly contactId: string;
+  stop(): void;
+}
+
+/**
+ * Helper function for RAII-style subscription management.
+ * Ensures watchers are stopped when the callback completes or throws.
+ *
+ * @param watchers - Array of subscription watchers to manage
+ * @param callback - Function to execute with the watchers
+ * @returns The result of the callback
+ *
+ * @example
+ * ```typescript
+ * const result = await withSubscription(
+ *   subscriptionService.subscribe(['contact1', 'contact2']),
+ *   async (watchers) => {
+ *     // Use watchers here
+ *     return someResult;
+ *   }
+ * ); // All watchers automatically stopped
+ * ```
+ */
+export async function withSubscription<T>(
+  watchers: ISubscriptionWatcher[],
+  callback: (watchers: ISubscriptionWatcher[]) => T | Promise<T>
+): Promise<T> {
+  try {
+    return await callback(watchers);
+  } finally {
+    watchers.forEach((w) => w.stop());
+  }
+}
+
+/**
+ * Public interface for the subscription service.
+ * Only exposes the public API methods to calling code.
+ */
+export interface ISubscriptionService {
+  subscribe(contactIds: string[]): ISubscriptionWatcher[];
+  stopWatching(watchHandle: unknown): void;
+  getSubscribedContacts(): string[];
+  setCustomStatus(status: string, ttl: number): Promise<{errorHappened: boolean}>;
+}
+
+class SubscriptionWatcher implements ISubscriptionWatcher {
   private stopWatchingFn: (handle: WatchHandle) => void;
 
   private handle: WatchHandle;
 
-  public contactId: string;
+  public readonly contactId: string;
 
   constructor(
     stopWatchingFn: (handle: WatchHandle) => void,
@@ -29,9 +98,17 @@ class SubscriptionWatcher {
   stop() {
     this.stopWatchingFn(this.handle);
   }
+
+  /**
+   * Implements Symbol.dispose for RAII-style cleanup with `using` keyword (TS 5.2+).
+   * Automatically calls stop() when the watcher goes out of scope.
+   */
+  [Symbol.dispose]() {
+    this.stop();
+  }
 }
 
-export default class SubscriptionService extends WebexPlugin {
+export default class SubscriptionService extends WebexPlugin implements ISubscriptionService {
   static version = '1.0.0';
 
   namespace = 'subscriptionService';
@@ -79,12 +156,12 @@ export default class SubscriptionService extends WebexPlugin {
     this.initialized = true;
   }
 
-  subscribe(contactIds: string[]) {
+  subscribe(contactIds: string[]): ISubscriptionWatcher[] {
     if (!this.initialized || !Array.isArray(contactIds) || contactIds.length === 0) {
       return [];
     }
 
-    const watchers: SubscriptionWatcher[] = [];
+    const watchers: ISubscriptionWatcher[] = [];
 
     contactIds.forEach((contactId) => {
       if (!contactId) {
@@ -105,15 +182,15 @@ export default class SubscriptionService extends WebexPlugin {
     return watchers;
   }
 
-  stopWatching(watchHandle: WatchHandle) {
-    this.notifications?.stopWatching(watchHandle);
+  stopWatching(watchHandle: unknown): void {
+    this.notifications?.stopWatching(watchHandle as WatchHandle);
   }
 
-  getSubscribedContacts() {
+  getSubscribedContacts(): string[] {
     return this.notifications?.getWatchingContactList() ?? [];
   }
 
-  setCustomStatus(status: string, ttl: number) {
+  setCustomStatus(status: string, ttl: number): Promise<{errorHappened: boolean}> {
     // @ts-ignore
     const contactId = this.webex?.internal?.device?.userId;
 

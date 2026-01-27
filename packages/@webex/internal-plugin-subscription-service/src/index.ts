@@ -12,3 +12,5 @@ registerInternalPlugin('subscriptionService', SubscriptionService, {
 
 export {default} from './subscription-service';
 export {config};
+export {withSubscription} from './subscription-service';
+export type {ISubscriptionWatcher, ISubscriptionService} from './subscription-service';
